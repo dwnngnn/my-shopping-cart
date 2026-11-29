@@ -19,12 +19,7 @@ public class ProductsServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request,
                          HttpServletResponse response)
             throws ServletException, IOException {
-        String productPath = getServletContext().getRealPath("WEB-INF/products.txt");
-        if (productPath == null) {
-            throw new ServletException("The product file path is unavailable.");
-        }
-
-        List<Product> products = ProductIO.getProducts(productPath);
+        List<Product> products = ProductIO.getProducts(getServletContext());
         getServletContext().setAttribute("products", products);
         HttpSession session = request.getSession();
         session.setAttribute("products", products);
