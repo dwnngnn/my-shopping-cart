@@ -11,7 +11,10 @@
 </head>
 <body>
     <header>
-        <h1><a class="site-name" href="${pageContext.request.contextPath}/product">Music</a></h1>
+        <h1><a class="site-name" href="${pageContext.request.contextPath}/loadProducts">Music</a></h1>
+        <c:if test="${not empty sessionScope.fullName}">
+            <p>Hello, <c:out value="${sessionScope.fullName}" />!</p>
+        </c:if>
         <c:if test="${not empty cookie.userEmail}">
             <p>User email: <c:out value="${cookie.userEmail.value}" /></p>
         </c:if>
@@ -33,9 +36,9 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <c:forEach var="product" items="${products}">
+                    <c:forEach var="product" items="${sessionScope.products}">
                         <tr>
-                            <td>${product.description}</td>
+                            <td><c:out value="${product.description}" /></td>
                             <td class="price-col">
                                 <fmt:formatNumber value="${product.price}" type="currency"
                                                   currencySymbol="$" minFractionDigits="2"
@@ -44,13 +47,17 @@
                             <td class="action-col">
                                 <form action="${pageContext.request.contextPath}/cart" method="post">
                                     <input type="hidden" name="action" value="add">
-                                    <input type="hidden" name="description" value="${product.description}">
+                                    <input type="hidden" name="description" value="<c:out value="${product.description}" />">
                                     <input type="hidden" name="quantity" value="1">
                                     <input type="submit" value="Add to Cart">
                                 </form>
                             </td>
                             <td class="action-col">
-                                <a href="${pageContext.request.contextPath}/download?productCode=${product.code}">Download</a>
+                                <c:url var="downloadUrl" value="/download">
+                                    <c:param name="productCode" value="${product.code}" />
+                                    <c:param name="download" value="1" />
+                                </c:url>
+                                <a href="${downloadUrl}">Download</a>
                             </td>
                         </tr>
                     </c:forEach>
