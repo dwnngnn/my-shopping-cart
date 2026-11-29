@@ -1,6 +1,8 @@
+
 package controller;
 
 import java.io.IOException;
+import java.net.URLDecoder;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.Cookie;
@@ -14,20 +16,31 @@ public class CookiesServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+
         if ("delete".equals(request.getParameter("action"))) {
             String contextPath = request.getContextPath();
             String contextCookiePath = contextPath.isEmpty() ? "/" : contextPath;
             String nestedCookiePath = contextPath.isEmpty() ? "/" : contextPath + "/";
-            expireCookie(response, "userEmail", contextCookiePath);
-            expireCookie(response, "userEmail", nestedCookiePath);
-            expireCookie(response, "fullName", contextCookiePath);
-            expireCookie(response, "fullName", nestedCookiePath);
-            expireCookie(response, "firstName", contextCookiePath);
-            expireCookie(response, "firstName", nestedCookiePath);
-            expireCookie(response, "emailCookie", contextCookiePath);
-            expireCookie(response, "emailCookie", nestedCookiePath);
-            response.sendRedirect(request.getContextPath() + "/cookies");
+
+            String[] names = {"userEmail", "fullName", "firstName", "emailCookie"};
+
+            for (String name : names) {
+                expireCookie(response, name, contextCookiePath);
+                expireCookie(response, name, nestedCookiePath);
+            }
+
+            response.sendRedirect(contextPath + "/cookies");
             return;
+        }
+
+        Cookie[] cookies = request.getCookies();
+
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if ("fullName".equals(cookie.getName())) {
+                    cookie.setValue(URLDecoder.decode(cookie.getValue(), "UTF-8"));
+                }
+            }
         }
 
         request.getRequestDispatcher("/view_cookies.jsp").forward(request, response);
