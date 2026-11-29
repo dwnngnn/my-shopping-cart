@@ -9,13 +9,13 @@
 </head>
 <body>
     <header>
-        <h1><a class="site-name" href="${pageContext.request.contextPath}/product">Music</a></h1>
+        <h1><a class="site-name" href="${pageContext.request.contextPath}/loadProducts">Music</a></h1>
         <h2 class="page-heading">Checkout</h2>
     </header>
     <main>
         <section class="empty-cart">
             <p>Your cart has been cleared.</p>
-            <a href="${pageContext.request.contextPath}/product">Continue Shopping</a>
+            <a href="${pageContext.request.contextPath}/loadProducts">Continue Shopping</a>
         </section>
     </main>
     <footer>
