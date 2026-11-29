@@ -10,13 +10,14 @@
 </head>
 <body>
     <header>
-        <h1><a class="site-name" href="${pageContext.request.contextPath}/product">Music</a></h1>
+        <h1><a class="site-name" href="${pageContext.request.contextPath}/loadProducts">Music</a></h1>
         <h2 class="page-heading">Downloads</h2>
+        <p>Full name: <c:out value="${sessionScope.fullName}" /></p>
         <p>User email: <c:out value="${cookie.userEmail.value}" /></p>
     </header>
     <main>
         <section class="product-list">
-            <p>Find and play tracks on Spotify.</p>
+            <p>Download tracks to your device.</p>
             <table class="downloads-table">
                 <thead>
                     <tr><th>Track</th><th>Link</th></tr>
@@ -24,20 +25,30 @@
                 <tbody>
                     <c:choose>
                     <c:when test="${not empty selectedProduct}">
-                        <c:set var="spotifyUrl" value="https://open.spotify.com/search/${sessionScope.product.trackId}%20Bui%20Truong%20Linh" />
                         <tr>
                             <td>
                                 <p>Product code: <c:out value="${sessionScope.product.code}" /></p>
                                 <p><c:out value="${sessionScope.product.description}" /></p>
                             </td>
-                            <td class="downloads-action"><a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer">Open Spotify</a></td>
+                            <td class="downloads-action">
+                                <c:url var="downloadUrl" value="/download">
+                                    <c:param name="productCode" value="${sessionScope.product.code}" />
+                                    <c:param name="download" value="1" />
+                                </c:url>
+                                <a href="${downloadUrl}">Download</a>
+                            </td>
                         </tr>
                     </c:when>
                     <c:otherwise>
-                        <c:forEach var="product" items="${products}">
+                        <c:forEach var="product" items="${sessionScope.products}">
                             <tr>
                                 <td><c:out value="${product.description}" /></td>
-                                <td class="downloads-action"><a href="${pageContext.request.contextPath}/download?productCode=${product.code}">Select</a></td>
+                                <td class="downloads-action">
+                                    <c:url var="selectUrl" value="/download">
+                                        <c:param name="productCode" value="${product.code}" />
+                                    </c:url>
+                                    <a href="${selectUrl}">Select</a>
+                                </td>
                             </tr>
                         </c:forEach>
                     </c:otherwise>
@@ -47,7 +58,7 @@
             <nav class="page-links">
                 <a href="${pageContext.request.contextPath}/cookies">View All Cookies</a>
                 <a href="${pageContext.request.contextPath}/cookies?action=delete">Delete All Persistent Cookies</a>
-                <a href="${pageContext.request.contextPath}/product">Back to album</a>
+                <a href="${pageContext.request.contextPath}/loadProducts">Back to album</a>
             </nav>
         </section>
     </main>

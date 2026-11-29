@@ -3,12 +3,17 @@ package controller;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.URL;
+import java.net.URLConnection;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.text.Normalizer;
+import java.util.Set;
 import java.util.regex.Pattern;
 import javax.servlet.ServletContext;
 import javax.servlet.ServletException;
@@ -91,12 +96,7 @@ public class DownloadServlet extends HttpServlet {
             throws ServletException, IOException {
         ServletContext sc = getServletContext();
         String productCode = request.getParameter("productCode");
-        String productPath = sc.getRealPath("WEB-INF/products.txt");
-        if (productPath == null) {
-            throw new ServletException("The product file path is unavailable.");
-        }
-
-        Product product = ProductIO.getProduct(productCode, productPath);
+        Product product = ProductIO.getProduct(productCode, sc);
         if (product == null) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, "Product not found.");
             return;
@@ -125,30 +125,50 @@ public class DownloadServlet extends HttpServlet {
             return;
         }
 
-        String musicDirPath = getServletContext().getRealPath("/WEB-INF/music");
-        if (musicDirPath == null) {
-            response.sendError(HttpServletResponse.SC_NOT_FOUND, "Music file is unavailable.");
-            return;
-        }
-
-        Path musicDir = Paths.get(musicDirPath).normalize();
-        Path file = resolveMusicFile(musicDir, product);
-        if (file == null) {
-            response.sendError(HttpServletResponse.SC_NOT_FOUND,
-                    "Music file was not found: " + product.getCode() + ".mp3");
-            return;
-        }
-
+        ServletContext sc = getServletContext();
         String fallbackFileName = product.getCode() + ".mp3";
-        String actualFileName = file.getFileName().toString();
-        response.reset();
+
+        String musicDirPath = sc.getRealPath("/WEB-INF/music");
+        if (musicDirPath != null) {
+            Path musicDir = Paths.get(musicDirPath).normalize();
+            Path file = resolveMusicFile(musicDir, product);
+            if (file != null) {
+                streamAudio(response, fallbackFileName, file.getFileName().toString(),
+                        Files.size(file), Files.newInputStream(file));
+                return;
+            }
+        }
+
+        String resourcePath = resolveMusicResourcePath(sc, product);
+        if (resourcePath != null) {
+            URL resourceUrl = sc.getResource(resourcePath);
+            if (resourceUrl != null) {
+                URLConnection connection = resourceUrl.openConnection();
+                String actualFileName = resourcePath.substring(resourcePath.lastIndexOf('/') + 1);
+                streamAudio(response, fallbackFileName, actualFileName,
+                        connection.getContentLengthLong(), connection.getInputStream());
+                return;
+            }
+        }
+
+        response.sendError(HttpServletResponse.SC_NOT_FOUND,
+                "Music file was not found: " + product.getCode() + ".mp3");
+    }
+
+    private void streamAudio(HttpServletResponse response,
+                             String fallbackFileName,
+                             String actualFileName,
+                             long contentLength,
+                             InputStream inputStream) throws IOException {
         response.setContentType("audio/mpeg");
         response.setHeader("Content-Disposition",
                 buildContentDisposition(fallbackFileName, actualFileName));
         response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        response.setContentLengthLong(Files.size(file));
+        if (contentLength >= 0) {
+            response.setContentLengthLong(contentLength);
+        }
 
-        try (InputStream input = Files.newInputStream(file);
+        try (InputStream input = inputStream;
              OutputStream output = response.getOutputStream()) {
             byte[] buffer = new byte[8192];
             int bytesRead;
@@ -159,23 +179,72 @@ public class DownloadServlet extends HttpServlet {
         }
     }
 
-    private Path resolveMusicFile(Path musicDir, Product product) {
+    private Path resolveMusicFile(Path musicDir, Product product) throws IOException {
+        if (!Files.isDirectory(musicDir)) {
+            return null;
+        }
         String[] candidateBaseNames = {product.getCode(), product.getDescription()};
         for (String baseName : candidateBaseNames) {
-            if (baseName == null) {
+            if (!isSafeBaseName(baseName)) {
                 continue;
             }
-            String trimmed = baseName.trim();
-            if (trimmed.isEmpty() || trimmed.contains("/") || trimmed.contains("\\")
-                    || trimmed.contains("..")) {
-                continue;
-            }
-            Path candidate = musicDir.resolve(trimmed + ".mp3").normalize();
+            String expectedFileName = baseName.trim() + ".mp3";
+            Path candidate = musicDir.resolve(expectedFileName).normalize();
             if (candidate.startsWith(musicDir) && Files.isRegularFile(candidate)) {
                 return candidate;
             }
         }
+
+        for (String baseName : candidateBaseNames) {
+            if (!isSafeBaseName(baseName)) {
+                continue;
+            }
+            String expectedNfc = normalizeNfc(baseName.trim() + ".mp3");
+            try (DirectoryStream<Path> stream = Files.newDirectoryStream(musicDir, "*.mp3")) {
+                for (Path entry : stream) {
+                    if (Files.isRegularFile(entry)
+                            && expectedNfc.equals(normalizeNfc(entry.getFileName().toString()))) {
+                        return entry;
+                    }
+                }
+            }
+        }
         return null;
+    }
+
+    private String resolveMusicResourcePath(ServletContext sc, Product product) {
+        Set<String> resourcePaths = sc.getResourcePaths("/WEB-INF/music");
+        if (resourcePaths == null || resourcePaths.isEmpty()) {
+            return null;
+        }
+        String[] candidateBaseNames = {product.getCode(), product.getDescription()};
+        for (String baseName : candidateBaseNames) {
+            if (!isSafeBaseName(baseName)) {
+                continue;
+            }
+            String expectedNfc = normalizeNfc(baseName.trim() + ".mp3");
+            for (String resourcePath : resourcePaths) {
+                int slashIndex = resourcePath.lastIndexOf('/');
+                String fileName = slashIndex >= 0 ? resourcePath.substring(slashIndex + 1) : resourcePath;
+                if (expectedNfc.equals(normalizeNfc(fileName))) {
+                    return resourcePath;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isSafeBaseName(String baseName) {
+        if (baseName == null) {
+            return false;
+        }
+        String trimmed = baseName.trim();
+        return !trimmed.isEmpty() && !trimmed.contains("/") && !trimmed.contains("\\")
+                && !trimmed.contains("..");
+    }
+
+    private static String normalizeNfc(String value) {
+        return Normalizer.normalize(value, Normalizer.Form.NFC);
     }
 
     private String buildContentDisposition(String fallbackFileName, String actualFileName)

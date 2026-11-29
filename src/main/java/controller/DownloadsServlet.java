@@ -53,11 +53,8 @@ public class DownloadsServlet extends HttpServlet {
             products = (List<Product>) getServletContext().getAttribute("products");
         }
         if (products == null) {
-            String productPath = getServletContext().getRealPath("WEB-INF/products.txt");
-            if (productPath != null) {
-                products = ProductIO.getProducts(productPath);
-                getServletContext().setAttribute("products", products);
-            }
+            products = ProductIO.getProducts(getServletContext());
+            getServletContext().setAttribute("products", products);
         }
         if (products != null && session.getAttribute("products") == null) {
             session.setAttribute("products", products);

@@ -10,7 +10,7 @@
 </head>
 <body>
     <header>
-        <h1><a class="site-name" href="${pageContext.request.contextPath}/product">Music</a></h1>
+        <h1><a class="site-name" href="${pageContext.request.contextPath}/loadProducts">Music</a></h1>
         <h2 class="page-heading">All Cookies</h2>
     </header>
     <main>
@@ -31,7 +31,7 @@
             </table>
             <nav class="page-links">
                 <a href="${pageContext.request.contextPath}/cookies?action=delete">Delete All Persistent Cookies</a>
-                <a href="${pageContext.request.contextPath}/product">Back to album</a>
+                <a href="${pageContext.request.contextPath}/loadProducts">Back to album</a>
             </nav>
         </section>
     </main>

@@ -11,7 +11,7 @@
 </head>
 <body>
     <header>
-        <h1><a class="site-name" href="${pageContext.request.contextPath}/product">Music</a></h1>
+        <h1><a class="site-name" href="${pageContext.request.contextPath}/loadProducts">Music</a></h1>
         <h2 class="page-heading">Your Cart</h2>
     </header>
     <main>
@@ -20,7 +20,7 @@
                 <section class="empty-cart">
                     <p>Your cart is empty.</p>
 
-                    <form action="${pageContext.request.contextPath}/product" method="get">
+                    <form action="${pageContext.request.contextPath}/loadProducts" method="get">
                         <input type="submit" value="Continue Shopping" class="btn-secondary">
                     </form>
                 </section>
@@ -50,13 +50,13 @@
                                         <form action="${pageContext.request.contextPath}/cart" method="post" style="display:inline-flex; gap:5px;">
 
                                             <input type="hidden" name="action" value="update">
-                                            <input type="hidden" name="description" value="${item.product.description}">
-                                            <input type="number" name="quantity" value="${item.quantity}" min="1" required class="qty-input">
+                                            <input type="hidden" name="description" value="<c:out value="${item.product.description}" />">
+                                            <input type="number" name="quantity" value="<c:out value="${item.quantity}" />" min="1" required class="qty-input">
                                             <input type="submit" value="Update">
                                         </form>
                                     </td>
 
-                                    <td>${item.product.description}</td>
+                                    <td><c:out value="${item.product.description}" /></td>
 
                                     <td>
                                         <fmt:formatNumber
@@ -108,7 +108,7 @@
                     </p>
 
                     <nav class="btn-group">
-                        <form action="${pageContext.request.contextPath}/product" method="get">
+                        <form action="${pageContext.request.contextPath}/loadProducts" method="get">
                             <input type="submit" value="Continue Shopping"
                                 class="btn-secondary">
                         </form>

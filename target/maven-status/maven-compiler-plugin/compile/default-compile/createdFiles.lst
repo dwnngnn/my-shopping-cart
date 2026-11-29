@@ -2,7 +2,7 @@ model\CartItem.class
 model\ProductIO.class
 controller\CheckoutServlet.class
 controller\CartServlet.class
-controller\ProductServlet.class
+controller\ProductsServlet.class
 model\Cart.class
 model\Product.class
 controller\CookiesServlet.class
