@@ -40,7 +40,7 @@ public class CartServlet extends HttpServlet{
             return;
         }
         if ("shop".equals(action)) {
-            response.sendRedirect(request.getContextPath() + "/product");
+            response.sendRedirect(request.getContextPath() + "/loadProducts");
             return;
         }
         if ("checkout".equals(action)) {

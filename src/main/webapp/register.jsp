@@ -10,7 +10,7 @@
 </head>
 <body>
     <header>
-        <h1><a class="site-name" href="${pageContext.request.contextPath}/product">Music</a></h1>
+        <h1><a class="site-name" href="${pageContext.request.contextPath}/loadProducts">Music</a></h1>
         <h2 class="page-heading">Register</h2>
     </header>
     <main>
@@ -19,9 +19,13 @@
             <c:if test="${not empty error}">
                 <p class="form-error"><c:out value="${error}" /></p>
             </c:if>
-            <form action="${pageContext.request.contextPath}/download" method="post">
+            <form action="${pageContext.request.contextPath}/download" method="post" accept-charset="UTF-8">
+                <label for="fullName">Full name</label>
+                <input type="text" id="fullName" name="fullName"
+                       value="<c:out value="${param.fullName}" />" required>
                 <label for="email">Email</label>
-                <input type="email" id="email" name="email" required>
+                <input type="email" id="email" name="email"
+                       value="<c:out value="${param.email}" />" required>
                 <input type="submit" value="Register">
             </form>
         </section>
