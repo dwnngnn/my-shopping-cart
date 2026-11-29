@@ -20,13 +20,17 @@ public class CookiesServlet extends HttpServlet {
             String nestedCookiePath = contextPath.isEmpty() ? "/" : contextPath + "/";
             expireCookie(response, "userEmail", contextCookiePath);
             expireCookie(response, "userEmail", nestedCookiePath);
+            expireCookie(response, "fullName", contextCookiePath);
+            expireCookie(response, "fullName", nestedCookiePath);
+            expireCookie(response, "firstName", contextCookiePath);
+            expireCookie(response, "firstName", nestedCookiePath);
             expireCookie(response, "emailCookie", contextCookiePath);
             expireCookie(response, "emailCookie", nestedCookiePath);
             response.sendRedirect(request.getContextPath() + "/cookies");
             return;
         }
 
-        request.getRequestDispatcher("/cookies.jsp").forward(request, response);
+        request.getRequestDispatcher("/view_cookies.jsp").forward(request, response);
     }
 
     private void expireCookie(HttpServletResponse response, String name, String path) {
